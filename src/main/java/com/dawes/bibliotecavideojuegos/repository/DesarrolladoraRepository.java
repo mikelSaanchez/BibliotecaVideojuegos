@@ -5,6 +5,7 @@ import com.dawes.bibliotecavideojuegos.DTO.DesplegableDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
+import com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -46,6 +47,7 @@ public class DesarrolladoraRepository {
                     throw new RuntimeException(ex);
                 }
             }
+            throw new AccesoDatosException("Error al listar desarrolladoras", e);
         }
         return listaDesarrolladora;
     }
@@ -61,6 +63,7 @@ public class DesarrolladoraRepository {
             }
         } catch (SQLException e) {
             logger.error("Error al listar desarrolladoras", e);
+            throw new AccesoDatosException("Error al listar desarrolladoras", e);
         }
         return lista;
     }
@@ -75,7 +78,7 @@ public class DesarrolladoraRepository {
             }
         } catch (SQLException e) {
             logger.error("Error al comprobar la desarrolladora {}", id, e);
-            return false;
+            throw new AccesoDatosException("Error al comprobar la desarrolladora", e);
         }
     }
 }

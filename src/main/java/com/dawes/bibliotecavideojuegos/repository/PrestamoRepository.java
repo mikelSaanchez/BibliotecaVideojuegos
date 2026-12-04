@@ -3,6 +3,7 @@ package com.dawes.bibliotecavideojuegos.repository;
 import com.dawes.bibliotecavideojuegos.DTO.CopiaDTO;
 import com.dawes.bibliotecavideojuegos.DTO.DesplegableDTO;
 import com.dawes.bibliotecavideojuegos.DTO.PrestamoDTO;
+import com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
@@ -37,6 +38,7 @@ public class PrestamoRepository {
         } catch (SQLException e) {
             logger.error("Error al listar los socios activos", e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al listar socios activos", e);
         }
 
         return lista;
@@ -61,6 +63,7 @@ public class PrestamoRepository {
         } catch (SQLException e) {
             logger.error("Error al listar las copias disponibles", e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al listar copias disponibles", e);
         }
 
         return lista;
@@ -83,7 +86,7 @@ public class PrestamoRepository {
         } catch (SQLException e) {
             logger.error("Error al insertar el préstamo", e);
             cerrarConexion(connection);
-            return 0;
+            throw new AccesoDatosException("Error al insertar el préstamo", e);
         }
 
         return filasAfectadas;
@@ -113,6 +116,7 @@ public class PrestamoRepository {
         } catch (SQLException e) {
             logger.error("Error al obtener la copia {}", idCopia, e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al obtener la copia", e);
         }
         return null;
     }
@@ -131,7 +135,7 @@ public class PrestamoRepository {
         } catch (SQLException e) {
             logger.error("Error al comprobar la disponibilidad de la copia {}", idCopia, e);
             cerrarConexion(connection);
-            return false;
+            throw new AccesoDatosException("Error al comprobar la disponibilidad de la copia", e);
         }
     }
 
@@ -149,7 +153,7 @@ public class PrestamoRepository {
         } catch (SQLException e) {
             logger.error("Error al contar los préstamos abiertos del socio {}", idSocio, e);
             cerrarConexion(connection);
-            return 0;
+            throw new AccesoDatosException("Error al contar los préstamos abiertos", e);
         }
     }
 
@@ -168,7 +172,7 @@ public class PrestamoRepository {
         } catch (SQLException e) {
             logger.error("Error al comprobar préstamos vencidos del socio {}", idSocio, e);
             cerrarConexion(connection);
-            return false;
+            throw new AccesoDatosException("Error al comprobar préstamos vencidos", e);
         }
     }
 
@@ -212,6 +216,7 @@ public class PrestamoRepository {
         } catch (SQLException e) {
             logger.error("Error al listar los préstamos", e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al listar préstamos", e);
         }
         return lista;
     }
@@ -251,7 +256,7 @@ public class PrestamoRepository {
             logger.error("Error al devolver el préstamo {}", idPrestamo, e);
             deshacerTransaccion(connection);
             cerrarConexion(connection);
-            return false;
+            throw new AccesoDatosException("Error al devolver el préstamo", e);
         }
     }
     public int renovarPrestamo(int idPrestamo, LocalDate nuevaFechaLimite) {
@@ -269,7 +274,7 @@ public class PrestamoRepository {
         } catch (SQLException e) {
             logger.error("Error al renovar el préstamo {}", idPrestamo, e);
             cerrarConexion(connection);
-            return 0;
+            throw new AccesoDatosException("Error al renovar el préstamo", e);
         }
 
         return filasAfectadas;
@@ -290,7 +295,7 @@ public class PrestamoRepository {
             }
         } catch (SQLException e) {
             logger.error("Error al registrar un préstamo desde la API", e);
-            return 0;
+            throw new AccesoDatosException("Error al registrar el préstamo", e);
         }
     }
 

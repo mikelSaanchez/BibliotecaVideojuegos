@@ -73,9 +73,9 @@ public class PrestamoService {
         LocalDate fechaLimite;
 
         if (videojuegoNovedad) {
-            fechaLimite = LocalDate.now().plusDays(7);
+            fechaLimite = LocalDate.now().plusDays(3);
         } else {
-            fechaLimite = LocalDate.now().plusDays(15);
+            fechaLimite = LocalDate.now().plusDays(7);
         }
 
         int filasAfectadas = prestamoDAO.insertarPrestamo(idSocio, idCopia, hoy, fechaLimite);
@@ -263,10 +263,10 @@ public class PrestamoService {
         }
 
         int anioActual = hoy.getYear();
-        int diasPrestamo = 15;
+        int diasPrestamo = 3;
         if (copia.getAnioLanzamiento() == anioActual
                 || copia.getAnioLanzamiento() == anioActual - 1) {
-            diasPrestamo = 7;
+            diasPrestamo = 3;
         }
         LocalDate fechaLimite = hoy.plusDays(diasPrestamo);
         int idPrestamo = prestamoDAO.insertarPrestamoApi(idSocio, idCopia, hoy, fechaLimite);

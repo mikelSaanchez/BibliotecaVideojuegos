@@ -19,7 +19,7 @@
             <input type="text" id="titulo" th:field="*{titulo}" required>
 
             <label for="anio_lanzamiento">Año desde: </label>
-            <input type="number" id="anio_lanzamiento" th:field="*{anio_lanzamiento}" min="1970" th:attr="max=${T(java.time.LocalDate).now().year}" required>
+            <input type="number" id="anio_lanzamiento" th:field="*{anio_lanzamiento}" min="1950" th:attr="max=${T(java.time.LocalDate).now().year + 2}" required>
 
             <label for="pegi">PEGI maximo</label>
             <select id="pegi" th:field="*{pegi}">

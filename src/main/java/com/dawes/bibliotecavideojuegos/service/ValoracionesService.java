@@ -1,13 +1,11 @@
 package com.dawes.bibliotecavideojuegos.service;
 
-import com.dawes.bibliotecavideojuegos.DAO.interfaz.IPrestamoDAO;
+
 import com.dawes.bibliotecavideojuegos.DAO.interfaz.ISocioDAO;
 import com.dawes.bibliotecavideojuegos.DAO.interfaz.IValoracionDAO;
 import com.dawes.bibliotecavideojuegos.DAO.interfaz.IVideojuegoDAO;
 import com.dawes.bibliotecavideojuegos.DTO.SocioDTO;
 import com.dawes.bibliotecavideojuegos.DTO.ValoracionDTO;
-import com.dawes.bibliotecavideojuegos.DTO.VideojuegoDTO;
-import com.dawes.bibliotecavideojuegos.excepcion.ReglaNegocioExcepcion;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,68 +15,61 @@ import java.util.ArrayList;
 
 @Service
 public class ValoracionesService {
-    private final IValoracionDAO valoracionDAO;
+    private final IValoracionDAO valoracionesDAO;
     private final ISocioDAO socioDAO;
     private final IVideojuegoDAO videojuegoDAO;
-    private final IPrestamoDAO prestamoDAO;
 
-    public ValoracionesService(IValoracionDAO iValoracionDAO, ISocioDAO socioDAO, IVideojuegoDAO videojuegoDAO, IPrestamoDAO prestamoDAO) {
-        this.valoracionDAO = iValoracionDAO;
+    public ValoracionesService(IValoracionDAO valoracionesDAO, ISocioDAO socioDAO, IVideojuegoDAO videojuegoDAO) {
+        this.valoracionesDAO = valoracionesDAO;
         this.socioDAO = socioDAO;
         this.videojuegoDAO = videojuegoDAO;
-        this.prestamoDAO = prestamoDAO;
     }
 
-    public ArrayList<ValoracionDTO> filtrarValoraciones(Integer idVideojuego, Integer idSocio, Integer puntuacionMinima) {
-        return valoracionDAO.buscar(idVideojuego, idSocio, puntuacionMinima);
-    }
 
-    public void borrar(int id) {
-        ValoracionDTO valoracion = valoracionDAO.buscarPorId(id);
+    public ValoracionDTO registrarValoracionRest(ValoracionDTO valoracion) {
         if (valoracion == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la valoracion con id " + id);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El cuerpo de la solicitud es obligatorio.");
         }
-        valoracionDAO.borrar(id);
-    }
-
-    public ValoracionDTO insertarValoracion(ValoracionDTO valoracion) {
         SocioDTO socio = socioDAO.obtenerSocioPorId(valoracion.getIdSocio());
-        VideojuegoDTO videojuego = videojuegoDAO.obtenerVideojuegoPorId(valoracion.getIdVideojuego());
-
-        if (socio == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe el socio con id " + valoracion.getIdSocio());
+        if(socio == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Socio no encontrado");
         }
-        if (videojuego == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe el videojuego con id " + valoracion.getIdVideojuego());
+        if(videojuegoDAO.obtenerVideojuegoPorId(valoracion.getIdVideojuego()) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Videojuego no encontrado");
         }
-        if (valoracion.getPuntuacion() < 1 && valoracion.getPuntuacion() > 5) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, " No está entre 1 y 5.");
+        if(valoracion.getPuntuacion() < 1 || valoracion.getPuntuacion() > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Puntuacion no . Entre 1-5");
         }
-        if (socio.getAlta() == null || socio.getAlta() != 1) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "El socio debe estar activo.");
+        if(socio.getAlta() == null || socio.getAlta() != 1){
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "El Socio tiene que estar activo");
         }
-        if (valoracionDAO.haDevueltoVideojuego(socio.getId(), videojuego.getId())) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                    "El socio debe haber devuelto alguna copia de ese videojuego");
+        if(!valoracionesDAO.haDevueltoVideojuego(valoracion.getIdSocio(), valoracion.getIdVideojuego())) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "No ha devuelto una copia de ese juego");
         }
-        if (valoracionDAO.existeValoracion(socio.getId(), videojuego.getId())) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                    "Un socio solo puede valorar una vez cada videojuego");
+        if(valoracionesDAO.existeValoracion(valoracion.getIdSocio(), valoracion.getIdVideojuego())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Valoracion existente");
         }
 
-        LocalDate hoy = LocalDate.now();
-        valoracion.setFecha(hoy);
-
-        int filasAfectadas = valoracionDAO.insertar(valoracion);
-
-        if (filasAfectadas != 1) {
-            throw new ReglaNegocioExcepcion("No se ha podido insertar el socio por un error inesperado. Inténtalo de nuevo.");
+        valoracion.setFecha(LocalDate.now());
+        int id = valoracionesDAO.insertar(valoracion);
+        if (id <= 0) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo registrar la valoración.");
         }
-        return valoracionDAO.buscarPorId(valoracion.getId());
+        ValoracionDTO creada = valoracionesDAO.buscarPorId(id);
+        if (creada == null) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "La valoración se guardó, pero no se pudo recuperar.");
+        }
+        return creada;
     }
 
+    public ArrayList<ValoracionDTO> buscarValoraciones(Integer idVideojuego, Integer idSocio, Integer puntuacionMinima) {
+        return valoracionesDAO.buscar(idVideojuego, idSocio, puntuacionMinima);
+    }
 
+    public void borrarValoracionRest(int id) {
+        if(valoracionesDAO.buscarPorId(id) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Valoracion no encontrada");
+        }
+        valoracionesDAO.borrar(id);
+    }
 }
-
-
-

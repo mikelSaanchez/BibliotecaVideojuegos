@@ -25,6 +25,8 @@ public class SocioDAO implements ISocioDAO {
         return socioRepository.insertar(socio);
     }
 
+    @Override public int insertarSocioConId(SocioDTO socio) { return socioRepository.insertarConId(socio); }
+
     @Override
     public SocioDTO obtenerSocioPorId(int id) {
         return socioRepository.obtenerSocioPorId(id);

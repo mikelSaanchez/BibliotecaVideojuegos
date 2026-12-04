@@ -4,6 +4,7 @@ import com.dawes.bibliotecavideojuegos.DTO.InicioDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Repository;
+import com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -36,6 +37,7 @@ public class InicioRepository {
         } catch (SQLException e) {
             logger.error("Error al filtrar videojuego", e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al contar videojuegos", e);
         }
         return contador;
     }
@@ -56,6 +58,7 @@ public class InicioRepository {
         } catch (SQLException e) {
             logger.error("Error al filtrar videojuego", e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al contar socios activos", e);
         }
         return contador;
     }
@@ -76,6 +79,7 @@ public class InicioRepository {
         } catch (SQLException e) {
             logger.error("Error al filtrar videojuego", e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al contar préstamos abiertos", e);
         }
         return contador;
     }
@@ -96,6 +100,7 @@ public class InicioRepository {
         } catch (SQLException e) {
             logger.error("Error al filtrar videojuego", e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al contar préstamos vencidos", e);
         }
         return contador;
     }

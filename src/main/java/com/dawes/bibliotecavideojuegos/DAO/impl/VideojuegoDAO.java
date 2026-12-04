@@ -22,6 +22,7 @@ private final VideojuegoRepository videojuegoRepository;
     public int insertarVideojuego(VideojuegoDTO videojuego) {
         return videojuegoRepository.insertar(videojuego);
     }
+    @Override public int insertarVideojuegoConId(VideojuegoDTO videojuego) { return videojuegoRepository.insertarConId(videojuego); }
 
     public ArrayList<VideojuegoDTO> VideoJuegosMasPrestados() {
         return videojuegoRepository.VideoJuegosMasPrestados();
@@ -30,4 +31,8 @@ private final VideojuegoRepository videojuegoRepository;
     public VideojuegoDTO obtenerVideojuegoPorId(Integer id) {
         return videojuegoRepository.obtenerVideojuegoPorId(id);
     }
+
+    @Override public int actualizarVideojuego(VideojuegoDTO videojuego) { return videojuegoRepository.actualizar(videojuego); }
+    @Override public int borrarVideojuego(Integer id) { return videojuegoRepository.borrar(id); }
+    @Override public int contarCopias(Integer id) { return videojuegoRepository.contarCopias(id); }
 }

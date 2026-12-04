@@ -24,20 +24,20 @@ public class ValoracionRestController {
             @RequestParam(required = false) Integer idSocio,
             @RequestParam(required = false) Integer puntuacionMinima
     ) {
-        ArrayList<ValoracionDTO> valoraciones = valoracionesService.filtrarValoraciones(idVideojuego, idSocio, puntuacionMinima);
+        ArrayList<ValoracionDTO> valoraciones = valoracionesService.buscarValoraciones(idVideojuego, idSocio, puntuacionMinima);
 
         return new ResponseEntity<>(valoraciones, HttpStatus.OK);
     }
 
     @DeleteMapping("/valoraciones/{id}")
     public ResponseEntity borrarValoracion(@PathVariable Integer id) {
-        valoracionesService.borrar(id);
+        valoracionesService.borrarValoracionRest(id);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
     @PostMapping("/valoraciones")
     public ResponseEntity<ValoracionDTO> insertarValoracion(@RequestBody ValoracionDTO valoracion) {
-        ValoracionDTO valoracionInsertada = valoracionesService.insertarValoracion(valoracion);
+        ValoracionDTO valoracionInsertada = valoracionesService.registrarValoracionRest(valoracion);
         return new ResponseEntity<>(valoracionInsertada, HttpStatus.CREATED);
     }
 

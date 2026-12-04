@@ -60,6 +60,7 @@ public class SocioRepository {
         } catch (SQLException e) {
             logger.error("Error al filtrar videojuego", e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al buscar socios", e);
         }
 
         return listaSocios;
@@ -82,9 +83,19 @@ public class SocioRepository {
         } catch (SQLException e) {
             logger.info("Error al insertar el socio {}", socio.getId(), e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al insertar el socio", e);
         }
 
         return filasAfectadas;
+    }
+
+    public int insertarConId(SocioDTO socio) {
+        String sql="INSERT INTO socios (nombre, apellidos, email, fecha_nacimiento, fecha_alta, activo) VALUES (?, ?, ?, ?, CURDATE(), 1)";
+        try (Connection con=dataSource.getConnection(); PreparedStatement ps=con.prepareStatement(sql,Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1,socio.getNombre()); ps.setString(2,socio.getApellidos()); ps.setString(3,socio.getEmail()); ps.setObject(4,socio.getFecha_nacimiento());
+            if(ps.executeUpdate()!=1) return 0;
+            try(ResultSet keys=ps.getGeneratedKeys()) { return keys.next()?keys.getInt(1):0; }
+        } catch(SQLException e) { logger.error("Error al insertar socio",e); throw new AccesoDatosException("No se pudo insertar el socio",e); }
     }
 
     public SocioDTO obtenerSocioPorId(int id) {
@@ -111,6 +122,7 @@ public class SocioRepository {
         } catch (SQLException e) {
             logger.error("Error al obtener socio {}", id, e);
             cerrarConexion(connection);
+            throw new AccesoDatosException("Error al obtener el socio", e);
         }
         return null;
     }
@@ -124,7 +136,7 @@ public class SocioRepository {
             }
         } catch (SQLException e) {
             logger.error("Error al comprobar el email {}", email, e);
-            return false;
+            throw new AccesoDatosException("Error al comprobar el email", e);
         }
     }
 

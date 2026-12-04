@@ -22,7 +22,7 @@ public class VideojuegoRepository {
     }
 
     public ArrayList<VideojuegoDTO> filtarVideojuego(String titulo, Integer id_desarrolladora, Integer anio_lanzamiento, Integer pegi, Boolean copias_disponibles) {
-        StringBuilder sql = new StringBuilder("SELECT id, titulo,desarrolladora, anio_lanzamiento,pegi, copias_totales,copias_disponibles FROM biblioteca.v_videojuegos_detalle WHERE 1=1");
+        StringBuilder sql = new StringBuilder("SELECT id, titulo, id_desarrolladora, desarrolladora, anio_lanzamiento,pegi, copias_totales,copias_disponibles FROM biblioteca.v_videojuegos_detalle WHERE 1=1");
 
         ArrayList<Object> parametros = new ArrayList<>();
 
@@ -62,6 +62,7 @@ public class VideojuegoRepository {
         } catch (SQLException e) {
             logger.error("Error al filtrar videojuego", e);
             cerrarConexion(connection);
+            throw new com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException("Error al buscar videojuegos", e);
         }
         return listaVideojuego;
     }
@@ -82,8 +83,18 @@ public class VideojuegoRepository {
         } catch (SQLException e) {
             logger.info("Error al insertar el videojuego {}", videojuego.getId(), e);
             cerrarConexion(connection);
+            throw new com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException("Error al insertar el videojuego", e);
         }
         return filasAfectadas;
+    }
+
+    public int insertarConId(VideojuegoDTO videojuego) {
+        String sql="INSERT INTO videojuegos (titulo, anio_lanzamiento, pegi, id_desarrolladora) VALUES (?, ?, ?, ?)";
+        try (Connection con=dataSource.getConnection(); PreparedStatement ps=con.prepareStatement(sql,java.sql.Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1,videojuego.getTitulo().trim()); ps.setInt(2,videojuego.getAnio_lanzamiento()); ps.setInt(3,videojuego.getPegi()); ps.setInt(4,videojuego.getId_desarrolladora());
+            if(ps.executeUpdate()!=1) return 0;
+            try(ResultSet keys=ps.getGeneratedKeys()) { return keys.next()?keys.getInt(1):0; }
+        } catch(SQLException e) { logger.error("Error al insertar videojuego",e); throw new com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException("No se pudo insertar el videojuego",e); }
     }
 
     public ArrayList<VideojuegoDTO> VideoJuegosMasPrestados() {
@@ -112,6 +123,7 @@ public class VideojuegoRepository {
         } catch (SQLException e) {
             logger.error("Error al filtrar videojuego", e);
             cerrarConexion(connection);
+            throw new com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException("Error al consultar videojuegos más prestados", e);
         }
         return listaVideojuego;
     }
@@ -131,12 +143,36 @@ public class VideojuegoRepository {
         } catch (SQLException e) {
             logger.error("Error al obtener alumno por {}", id, e);
             cerrarConexion(connection);
+            throw new com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException("Error al obtener el videojuego", e);
         }
         return videojuego;
     }
 
+    public int actualizar(VideojuegoDTO videojuego) {
+        String sql = "UPDATE videojuegos SET titulo=?, anio_lanzamiento=?, pegi=?, id_desarrolladora=? WHERE id=?";
+        try (Connection con=dataSource.getConnection(); PreparedStatement ps=con.prepareStatement(sql)) {
+            ps.setString(1, videojuego.getTitulo()); ps.setInt(2, videojuego.getAnio_lanzamiento());
+            ps.setInt(3, videojuego.getPegi()); ps.setInt(4, videojuego.getId_desarrolladora()); ps.setInt(5, videojuego.getId());
+            return ps.executeUpdate();
+        } catch (SQLException e) { logger.error("Error al actualizar el videojuego {}",videojuego.getId(),e); throw new com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException("No se pudo actualizar el videojuego",e); }
+    }
+
+    public int borrar(Integer id) {
+        String sql = "DELETE FROM videojuegos WHERE id=?";
+        try (Connection con=dataSource.getConnection(); PreparedStatement ps=con.prepareStatement(sql)) {
+            ps.setInt(1,id); return ps.executeUpdate();
+        } catch (SQLException e) { logger.error("Error al borrar el videojuego {}",id,e); throw new com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException("No se pudo borrar el videojuego (comprueba si tiene copias o préstamos asociados)",e); }
+    }
+
+    public int contarCopias(Integer id) {
+        String sql="SELECT COUNT(*) FROM copias WHERE id_videojuego=?";
+        try (Connection con=dataSource.getConnection(); PreparedStatement ps=con.prepareStatement(sql)) {
+            ps.setInt(1,id); try(ResultSet rs=ps.executeQuery()) { return rs.next()?rs.getInt(1):0; }
+        } catch(SQLException e) { logger.error("Error al contar copias del videojuego {}",id,e); throw new com.dawes.bibliotecavideojuegos.excepcion.AccesoDatosException("No se pudieron consultar las copias del videojuego",e); }
+    }
+
     private VideojuegoDTO mapearVideojuego(ResultSet rs) throws SQLException {
-        return new VideojuegoDTO(
+        VideojuegoDTO videojuego = new VideojuegoDTO(
                 rs.getInt("id"),
                 rs.getString("titulo"),
                 rs.getString("desarrolladora"),
@@ -145,6 +181,8 @@ public class VideojuegoRepository {
                 rs.getInt("copias_totales"),
                 rs.getInt("copias_disponibles")
         );
+        videojuego.setId_desarrolladora(rs.getInt("id_desarrolladora"));
+        return videojuego;
     }
     private VideojuegoDTO mapearVideojuegoPrestado(ResultSet rs) throws SQLException {
         return new VideojuegoDTO(

@@ -25,20 +25,20 @@ public class SocioService {
 
     public void insertarSocio(SocioDTO socio) {
 
-        if (socio.getNombre() == null || socio.getNombre().isBlank()) {
-            throw new ReglaNegocioExcepcion("El nombre del socio es obligatorio.");
+        if (socio.getNombre() == null || socio.getNombre().isBlank() || socio.getNombre().length() > 40) {
+            throw new ReglaNegocioExcepcion("El nombre es obligatorio y no puede superar los 40 caracteres.");
         }
-        if (socio.getApellidos() == null || socio.getApellidos().isBlank()) {
-            throw new ReglaNegocioExcepcion("El apellido del socio es obligatorio.");
+        if (socio.getApellidos() == null || socio.getApellidos().isBlank() || socio.getApellidos().length() > 80) {
+            throw new ReglaNegocioExcepcion("Los apellidos son obligatorios y no pueden superar los 80 caracteres.");
         }
-        if (socio.getEmail() == null || socio.getEmail().isBlank()) {
-            throw new ReglaNegocioExcepcion("El email del socio es obligatorio.");
+        if (socio.getEmail() == null || socio.getEmail().length() > 100 || !socio.getEmail().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new ReglaNegocioExcepcion("El email no tiene un formato válido.");
         }
         if (socio.getFecha_nacimiento() == null) {
             throw new ReglaNegocioExcepcion("El año del socio es obligatorio.");
         }
-        if (socio.getFecha_nacimiento().isAfter(LocalDate.now())) {
-            throw new ReglaNegocioExcepcion("El año del socio no puede ser mas alto que el de la fecha de hoy.");
+        if (socio.getFecha_nacimiento() == null || !socio.getFecha_nacimiento().isBefore(LocalDate.now())) {
+            throw new ReglaNegocioExcepcion("La fecha de nacimiento debe ser anterior a hoy.");
         }
         if (socioDAO.existeEmail(socio.getEmail().trim())) {
             throw new ReglaNegocioExcepcion("El email ya está registrado. Introduce otro email.");
@@ -55,17 +55,21 @@ public class SocioService {
 
     public SocioDTO insertarSocioRest(SocioDTO socio) {
 
-        if (socio.getNombre() == null || socio.getNombre().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre del socio es obligatorio.");
+        if (socio == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El cuerpo de la solicitud es obligatorio.");
         }
-        if (socio.getApellidos() == null || socio.getApellidos().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El apellido del socio es obligatorio.");
+
+        if (socio.getNombre() == null || socio.getNombre().isBlank() || socio.getNombre().length() > 40) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre es obligatorio y no puede superar los 40 caracteres.");
         }
-        if (socio.getEmail() == null || socio.getEmail().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El email del socio es obligatorio.");
+        if (socio.getApellidos() == null || socio.getApellidos().isBlank() || socio.getApellidos().length() > 80) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Los apellidos son obligatorios y no pueden superar los 80 caracteres.");
         }
-        if (socio.getFecha_nacimiento().isAfter(LocalDate.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El año del socio no puede ser mas alto que el de la fecha de hoy.");
+        if (socio.getEmail() == null || socio.getEmail().length() > 100 || !socio.getEmail().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El email no tiene un formato válido.");
+        }
+        if (!socio.getFecha_nacimiento().isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha de nacimiento debe ser anterior a hoy.");
         }
         if (socioDAO.existeEmail(socio.getEmail().trim())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya está registrado. Introduce otro email.");
@@ -73,34 +77,28 @@ public class SocioService {
 
         socio.setEmail(socio.getEmail().trim());
 
-        int filasAfectadas = socioDAO.insertarSocio(socio);
-
-        if (filasAfectadas != 1) {
-            throw new ReglaNegocioExcepcion("No se ha podido insertar el socio por un error inesperado. Inténtalo de nuevo.");
-        }
-        return socioDAO.obtenerSocioPorId(socio.getId());
+        int id = socioDAO.insertarSocioConId(socio);
+        if (id <= 0) throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo insertar el socio.");
+        return socioDAO.obtenerSocioPorId(id);
     }
 
     public SocioDTO actualizar(int id, SocioDTO socio) {
         SocioDTO actual = obtener(id); // 404 si no existe
-        if (socio.getNombre() == null || socio.getNombre().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre del socio es obligatorio.");
+        if (socio.getNombre() == null || socio.getNombre().isBlank() || socio.getNombre().length() > 40) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre es obligatorio y no puede superar los 40 caracteres.");
         }
-        if (socio.getApellidos() == null || socio.getApellidos().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El apellido del socio es obligatorio.");
+        if (socio.getApellidos() == null || socio.getApellidos().isBlank() || socio.getApellidos().length() > 80) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Los apellidos son obligatorios y no pueden superar los 80 caracteres.");
         }
-        if (socio.getEmail() == null || socio.getEmail().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El email del socio es obligatorio.");
+        if (socio.getEmail() == null || socio.getEmail().length() > 100 || !socio.getEmail().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El email no tiene un formato válido.");
         }
-        if (socio.getFecha_nacimiento().isAfter(LocalDate.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El año del socio no puede ser mas alto que el de la fecha de hoy.");
-        }
-        if (socioDAO.existeEmail(socio.getEmail().trim())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya está registrado. Introduce otro email.");
+        if (socio.getFecha_nacimiento() == null || !socio.getFecha_nacimiento().isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha de nacimiento debe ser anterior a hoy.");
         }
         String email = socio.getEmail().trim();
-        if (!actual.getEmail().equalsIgnoreCase(socio.getEmail()) && socioDAO.existeEmail(email)) {
-            throw new ReglaNegocioExcepcion("Ya existe otro socio con el email " + email);
+        if (!actual.getEmail().equalsIgnoreCase(email) && socioDAO.existeEmail(email)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya está registrado. Introduce otro email.");
         }
         Integer activo = actual.getAlta();
         if (socio.getAlta() != null) activo = socio.getAlta();

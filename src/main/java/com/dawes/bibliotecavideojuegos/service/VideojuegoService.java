@@ -31,18 +31,21 @@ public class VideojuegoService {
 
     public void insertarVideojuego(VideojuegoDTO videojuego) {
 
-        if (videojuego.getTitulo() == null || videojuego.getTitulo().isBlank()) {
-            throw new ReglaNegocioExcepcion("El título del videojuego es obligatorio.");
+        if (videojuego.getTitulo() == null || videojuego.getTitulo().isBlank() || videojuego.getTitulo().length() > 100) {
+            throw new ReglaNegocioExcepcion("El título es obligatorio y no puede superar los 100 caracteres.");
         }
         if (videojuego.getAnio_lanzamiento() == null) {
             throw new ReglaNegocioExcepcion("El año de lanzamiento del videojuego es obligatorio.");
         }
-        if (videojuego.getAnio_lanzamiento() < 1970 || videojuego.getAnio_lanzamiento() > LocalDate.now().getYear()) {
-            throw new ReglaNegocioExcepcion("El año de lanzamiento debe estar entre 1970 y el año actual.");
+        if (videojuego.getAnio_lanzamiento() < 1950 || videojuego.getAnio_lanzamiento() > LocalDate.now().getYear() + 2) {
+            throw new ReglaNegocioExcepcion("El año de lanzamiento debe estar entre 1950 y el año actual + 2.");
         }
 
         if (!edadesPEGI.contains(videojuego.getPegi())) {
             throw new ReglaNegocioExcepcion("El PEGI debe ser 3, 7, 12, 16 o 18.");
+        }
+        if (videojuego.getId_desarrolladora() == null || !desarrolladoraDAO.existePorId(videojuego.getId_desarrolladora())) {
+            throw new ReglaNegocioExcepcion("La desarrolladora seleccionada no existe.");
         }
 
         int filasAfectadas = videojuegoDAO.insertarVideojuego(videojuego);
@@ -54,18 +57,22 @@ public class VideojuegoService {
 
     public VideojuegoDTO insertarVideojuegoRest(VideojuegoDTO videojuego) {
 
+        if (videojuego == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El cuerpo de la solicitud es obligatorio.");
+        }
+
         if (videojuegoDAO.obtenerVideojuegoPorId(videojuego.getId()) != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un videojuego con id " + videojuego.getId());
         }
 
-        if (videojuego.getTitulo() == null || videojuego.getTitulo().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El título del videojuego es obligatorio.");
+        if (videojuego.getTitulo() == null || videojuego.getTitulo().isBlank() || videojuego.getTitulo().length() > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El título es obligatorio y no puede superar los 100 caracteres.");
         }
         if (videojuego.getAnio_lanzamiento() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El año de lanzamiento del videojuego es obligatorio.");
         }
-        if (videojuego.getAnio_lanzamiento() < 1970 || videojuego.getAnio_lanzamiento() > LocalDate.now().getYear()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El año de lanzamiento debe estar entre 1970 y el año actual.");
+        if (videojuego.getAnio_lanzamiento() < 1950 || videojuego.getAnio_lanzamiento() > LocalDate.now().getYear() + 2) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El año de lanzamiento debe estar entre 1950 y el año actual + 2.");
         }
         if (!edadesPEGI.contains(videojuego.getPegi())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El PEGI debe ser 3, 7, 12, 16 o 18.");
@@ -75,12 +82,9 @@ public class VideojuegoService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la desarrolladora con id " + videojuego.getId_desarrolladora());
         }
 
-        int filasAfectadas = videojuegoDAO.insertarVideojuego(videojuego);
-
-        if (filasAfectadas != 1) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo insertar el videojuego");
-        }
-        return videojuegoDAO.obtenerVideojuegoPorId(videojuego.getId());
+        int id = videojuegoDAO.insertarVideojuegoConId(videojuego);
+        if (id <= 0) throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo insertar el videojuego.");
+        return videojuegoDAO.obtenerVideojuegoPorId(id);
     }
 
     public ArrayList<VideojuegoDTO> VideoJuegosMasPrestados() {
@@ -94,8 +98,33 @@ public class VideojuegoService {
         }
         return videojuego;
     }
+
     public ArrayList<DesarrolladoraDTO> listarDesarrolladorasApi() {
         return desarrolladoraDAO.listarTodas();
+    }
+
+    public void actualizarVideojuego(int id, String titulo, Integer anio, Integer pegi, Integer desarrolladora) {
+        VideojuegoDTO actual = videojuegoDAO.obtenerVideojuegoPorId(id);
+        if (actual == null) throw new ReglaNegocioExcepcion("No existe el videojuego " + id + ".");
+        if (titulo == null || titulo.isBlank() || titulo.length() > 100)
+            throw new ReglaNegocioExcepcion("El título es obligatorio y no puede superar los 100 caracteres.");
+        if (anio == null || anio < 1950 || anio > LocalDate.now().getYear() + 2)
+            throw new ReglaNegocioExcepcion("El año de lanzamiento debe estar entre 1950 y el año actual + 2.");
+        if (!edadesPEGI.contains(pegi)) throw new ReglaNegocioExcepcion("El PEGI debe ser 3, 7, 12, 16 o 18.");
+        if (desarrolladora == null || !desarrolladoraDAO.existePorId(desarrolladora))
+            throw new ReglaNegocioExcepcion("La desarrolladora seleccionada no existe.");
+        VideojuegoDTO cambio = new VideojuegoDTO(id, titulo.trim(), anio, pegi, desarrolladora, null, false, null, null);
+        if (videojuegoDAO.actualizarVideojuego(cambio) != 1)
+            throw new ReglaNegocioExcepcion("No se pudo actualizar el videojuego.");
+    }
+
+    public void borrarVideojuego(int id) {
+        if (videojuegoDAO.obtenerVideojuegoPorId(id) == null)
+            throw new ReglaNegocioExcepcion("No existe el videojuego " + id + ".");
+        int copias = videojuegoDAO.contarCopias(id);
+        if (copias > 0)
+            throw new ReglaNegocioExcepcion("No se puede borrar el videojuego: tiene " + copias + " copia(s) registradas.");
+        videojuegoDAO.borrarVideojuego(id);
     }
 
 }
